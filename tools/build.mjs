@@ -11,6 +11,10 @@ const changelog = await readFile(path.join(root, 'CHANGELOG.md'), 'utf8');
 const release = changelog.trimStart().match(/^### (\d{4}\.\d{2}\.\d{2}[a-z]?)[ \t]*(?:\r?\n|$)/);
 if (!release) throw new Error('CHANGELOG.md must start with a release heading: ### YYYY.MM.DD (optional lowercase letter suffix).');
 const version = release[1];
+// Unraid's autov() uses filemtime: each release needs a distinct cache key.
+const suffix = version.slice(10);
+const seconds = suffix ? suffix.charCodeAt(0) - 96 : 0;
+const timestamp = `${version.slice(0, 10).replaceAll('.', '-')}T00:00:${String(seconds).padStart(2, '0')}Z`;
 const repository = 'https://github.com/lanjelin/unraid-icons';
 const pluginURL = 'https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg';
 const packageName = `unraid-icons-${version}-noarch-1.txz`;
@@ -32,7 +36,7 @@ try {
     ...Array(8).fill('unraid-icons:'),
     '',
   ].join('\n'));
-  const result = spawnSync('tar', ['--sort=name', '--mtime=2026-10-19T00:00:00Z', '--owner=0', '--group=0', '--numeric-owner', '--mode=u+rwX,go+rX,go-w', '-cJf', '-', '-C', staging, 'install', 'usr'], { maxBuffer: 16 * 1024 * 1024 });
+  const result = spawnSync('tar', ['--sort=name', `--mtime=${timestamp}`, '--owner=0', '--group=0', '--numeric-owner', '--mode=u+rwX,go+rX,go-w', '-cJf', '-', '-C', staging, 'install', 'usr'], { maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr.toString());
   payload = result.stdout;

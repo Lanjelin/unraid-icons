@@ -440,6 +440,10 @@
     this.catalogCount = PAGE_SIZE;
     this.activeTab = 'local';
     this.provider = 'selfhst';
+    try {
+      var lastProvider = window.localStorage.getItem('unraid-icons-provider');
+      if (Object.prototype.hasOwnProperty.call(PROVIDERS, lastProvider)) this.provider = lastProvider;
+    } catch (error) { /* Browsing still works when browser storage is unavailable. */ }
     this.collection = 'tabler';
     this.catalogSequence = 0;
     this.previewSequence = 0;
@@ -514,8 +518,12 @@
       option.value = key;
       self.providerSelect.appendChild(option);
     });
+    this.providerSelect.value = this.provider;
     this.providerSelect.addEventListener('change', function () {
       self.provider = self.providerSelect.value;
+      try {
+        window.localStorage.setItem('unraid-icons-provider', self.provider);
+      } catch (error) { /* Keep the current selection even when it cannot be persisted. */ }
       self.catalogCount = PAGE_SIZE;
       self.catalogGrid.replaceChildren();
       self.fetchCatalog();

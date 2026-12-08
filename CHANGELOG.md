@@ -1,3 +1,7 @@
+### 2026.12.08b
+- Fixed: Reloading after an update now loads the new picker instead of cached scripts and styles.
+- Added: Remember the last icon source in this browser across reloads and editor navigation.
+
 ### 2026.12.08a
 - Added: Default Simple Icons brand colors for previews and downloads, with an optional custom color picker.
 

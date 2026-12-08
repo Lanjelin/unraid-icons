@@ -49,6 +49,8 @@ Open **Settings → Icons → Add icon**, or select **Choose icon…** in a VM o
 3. Simple Icons uses each icon's brand color by default. Uncheck **Use brand colors** to choose a custom **Icon color**. For Iconify, choose a collection and an **Icon color** before downloading.
 4. Select **Download** and wait for the saved confirmation.
 
+The picker remembers the last icon source in this browser across reloads and editor navigation. If browser storage is disabled, it remembers the source only while the current page stays open.
+
 Simple Icons and Iconify icons are converted automatically in your browser into transparent 512 × 512 PNGs, then validated and stored on the server. No manual conversion, file upload dialog, or extra conversion service is needed. The selected brand or custom color is part of the saved image; it will not change when you switch Unraid themes. Download another color if needed; existing saved icons are not recolored. Simple Icons uses one color per icon, not multicolor brand artwork; trademark rights still apply.
 
 ### Import a custom image
