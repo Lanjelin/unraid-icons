@@ -20,7 +20,7 @@ A shared icon library for Unraid VMs and Docker containers, with optional Compos
 4. Select **Install** and wait for installation to complete.
 5. Reload the WebGUI, then open **Settings → Icons**.
 
-The package is self-contained; installation does not fetch additional plugin code or packages. The installer checks the required PHP extensions and reports any missing dependencies rather than installing them automatically.
+The readable `.plg` manifest downloads a separate, versioned `.txz` package. Unraid verifies its SHA-256 checksum before installing it, including when reusing a cached package. The installer checks the required PHP extensions and reports any missing dependencies rather than installing them automatically.
 
 ### From the terminal
 
@@ -32,6 +32,8 @@ plugin install /tmp/unraid-icons.plg
 
 Reload the WebGUI after installation.
 
+For offline installation, also copy the matching `unraid-icons-<version>-noarch-1.txz` from `dist/` to `/boot/config/plugins/unraid-icons/` before running the command. The package must match the checksum in the `.plg`; otherwise installation requires a fresh download.
+
 ## Download icons
 
 Open **Settings → Icons → Add icon**, or select **Choose icon…** in a VM or Docker container editor.
@@ -41,12 +43,13 @@ Open **Settings → Icons → Add icon**, or select **Choose icon…** in a VM o
 1. Open **Browse icons** and choose an **Icon source**:
    - **selfh.st** — application and service logos.
    - **Dashboard Icons** — another collection of application and service logos.
+   - **Simple Icons** — single-color brand and application logos from [simpleicons.org](https://simpleicons.org/), delivered through Iconify under CC0.
    - **Iconify** — generic symbols from **Tabler Icons**, **Material Design Icons**, and **Phosphor**, including errors, 404 pages, runners, tools, and storage.
 2. Search for an icon. Where offered, light and dark variants appear as separate results.
-3. For Iconify, choose a collection and **Icon color** before downloading.
+3. For Iconify, choose a collection. For Simple Icons or Iconify, choose an **Icon color** before downloading.
 4. Select **Download** and wait for the saved confirmation.
 
-Iconify icons are converted automatically in your browser into transparent 512 × 512 PNGs, then validated and stored on the server. No manual conversion, file upload dialog, or extra conversion service is needed. The chosen color is part of the saved image; it will not change when you switch Unraid themes. Download another color if needed.
+Simple Icons and Iconify icons are converted automatically in your browser into transparent 512 × 512 PNGs, then validated and stored on the server. No manual conversion, file upload dialog, or extra conversion service is needed. The chosen color is part of the saved image; it will not change when you switch Unraid themes. Download another color if needed. Simple Icons uses one chosen color, not multicolor brand artwork; trademark rights still apply.
 
 ### Import a custom image
 
@@ -129,10 +132,10 @@ Downloaded icons are stored on the Unraid boot device at:
 
 The storage location is fixed. Names, source URLs, attribution, and preferences are stored alongside the icons under `/boot/config/plugins/unraid-icons`. Include this directory in your boot-device backups. Source URLs are retained, so avoid URLs containing secret tokens or other sensitive query parameters.
 
-- **After a reboot:** Unraid reinstalls the plugin from its saved package, and the plugin restores the links that make icons available to the WebGUI and native VM picker. Downloaded icons remain available without internet access or starting the array. Usage checks may still be incomplete until VM Manager and Docker are available.
+- **After a reboot:** Unraid verifies and reinstalls the cached `.txz` package, and the plugin restores the links that make icons available to the WebGUI and native VM picker. No download is needed when the matching cached package is intact. Downloaded icons remain available without internet access or starting the array. Usage checks may still be incomplete until VM Manager and Docker are available.
 - **When a provider is unavailable:** existing downloads remain usable. Internet access is only needed to browse remote collections or download new images.
 - **When names collide:** existing icons are not overwritten; a suffix is added where needed. Reimporting the same image under the same available name can reuse the existing file.
-- **When updating the plugin:** downloaded icons and settings are retained.
+- **When updating the plugin:** downloaded icons and settings are retained. After a successful installation, older cached `unraid-icons-*.txz` packages are removed; the current package stays in `/boot/config/plugins/unraid-icons/` for reboots.
 
 Open **Plugins → Check for Updates** to look for new versions, then select **Update** for **unraid-icons** when offered. Updates come from the published plugin file in the [GitHub repository](https://github.com/lanjelin/unraid-icons). Reload the WebGUI afterward. Versions installed before GitHub update support was added need one manual reinstall using the URL above to enable future update checks.
 
@@ -157,7 +160,7 @@ Logos and icons remain subject to their respective licenses and trademark rights
 1. If you intend to stop using the library, assign replacement icons to affected VMs and containers and update any saved templates first.
 2. Open Unraid's **Plugins** page and remove **unraid-icons**.
 
-Uninstalling removes the plugin interface and its runtime links, but **keeps downloaded icons, metadata, and preferences** under `/boot/config/plugins/unraid-icons`. Reinstalling the plugin makes that retained library available again.
+Uninstalling removes the plugin interface, its runtime links, and all cached `unraid-icons-*.txz` packages, but **keeps downloaded icons, metadata, and preferences** under `/boot/config/plugins/unraid-icons`. Reinstalling the plugin makes that retained library available again.
 
 VM icons supplied by the plugin may fall back to Unraid's default after removal because their runtime links are gone. Existing Docker icon caches are not deleted, so a container may continue to show its cached icon; that does not mean the plugin is still installed.
 
@@ -165,12 +168,12 @@ For a complete cleanup, manually remove `/boot/config/plugins/unraid-icons` only
 
 ## Build a release
 
-Requires Node.js and GNU `tar`. Run from the repository root:
+Requires Node.js, GNU `tar`, and `xz`. Run from the repository root:
 
 ```bash
 node tools/build.mjs
 ```
 
-The build creates the self-contained `dist/unraid-icons.plg`. Its version comes from the first heading in [CHANGELOG.md](CHANGELOG.md), the single source of truth for release versions. Before each release, prepend a heading in the form `### YYYY.MM.DD`, optionally with a lowercase letter suffix such as `### 2026.10.21a`, followed by concise user-facing changes. Keep older entries below it. A missing or malformed first heading fails the build.
+The build creates a readable `dist/unraid-icons.plg` and a separate `dist/unraid-icons-<version>-noarch-1.txz` Slackware package. The manifest contains the package URL and SHA-256 checksum. Its version comes from the first heading in [CHANGELOG.md](CHANGELOG.md), the single source of truth for release versions. Before each release, prepend a heading in the form `### YYYY.MM.DD`, optionally with a lowercase letter suffix such as `### 2026.10.21a`, followed by concise user-facing changes. Keep older entries below it. A missing or malformed first heading fails the build.
 
-The builder embeds the changelog in the plugin's `<CHANGES>` element so Unraid's plugin manager can display release notes. Do not edit the generated `.plg` by hand. Publish the rebuilt `dist/unraid-icons.plg` at the configured update URL.
+The builder embeds the changelog in the plugin's `<CHANGES>` element so Unraid's plugin manager can display release notes. Do not edit the generated `.plg` by hand. Publish both generated files in `dist/`, making the versioned `.txz` available before publishing the manifest that references it. Retain previously published packages unchanged so older manifests can still install their matching version.

@@ -25,6 +25,11 @@ final class Icons
             'author' => ['name' => 'Phosphor Icons', 'url' => 'https://phosphoricons.com/'],
             'license' => ['title' => 'MIT License', 'spdx' => 'MIT', 'url' => 'https://github.com/phosphor-icons/core/blob/main/LICENSE'],
         ],
+        'simple-icons' => [
+            'collection' => 'Simple Icons',
+            'author' => ['name' => 'Simple Icons Collaborators', 'url' => 'https://simpleicons.org/'],
+            'license' => ['title' => 'CC0 1.0 Universal', 'spdx' => 'CC0-1.0', 'url' => 'https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md'],
+        ],
     ];
     private const MAX_BYTES = 8388608;
     private const MAX_PIXELS = 4194304;
@@ -126,7 +131,7 @@ final class Icons
     public function iconifyAttribution(string $collection = 'tabler'): array
     {
         if (!isset(self::ICONIFY_COLLECTIONS[$collection])) {
-            throw new \RuntimeException('Unknown Iconify collection. Choose Tabler Icons, Material Design Icons, or Phosphor.', 400);
+            throw new \RuntimeException('Unknown Iconify collection. Choose Tabler Icons, Material Design Icons, Phosphor, or Simple Icons.', 400);
         }
         return self::ICONIFY_COLLECTIONS[$collection];
     }
@@ -203,7 +208,7 @@ final class Icons
 
     public function importIconifyPng(string $bytes, string $iconId, string $color): array
     {
-        if (!preg_match('/\A(tabler|mdi|ph):([a-z0-9]+(?:-[a-z0-9]+)*)\z/D', $iconId, $match) ||
+        if (!preg_match('/\A(tabler|mdi|ph|simple-icons):([a-z0-9]+(?:-[a-z0-9]+)*)\z/D', $iconId, $match) ||
             strlen($match[2] ?? '') > 160) {
             throw new \RuntimeException('Invalid Iconify icon ID. Select an icon from a supported collection.', 400);
         }

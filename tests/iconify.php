@@ -35,7 +35,7 @@ function png(int $width = 512, int $height = 512, int $red = 255): string {
     finally { ob_end_clean(); imagedestroy($image); }
 }
 try {
-    foreach (['tabler', 'mdi', 'ph'] as $collection) {
+    foreach (['tabler', 'mdi', 'ph', 'simple-icons'] as $collection) {
         file_put_contents("$root/cache/catalog-iconify-$collection.json", json_encode([
             'prefix' => $collection,
             'uncategorized' => ['error-404', 'hidden-icon', 'alias-icon', 'invalid/name', 'error-404', '123', 'number-123'],
@@ -47,7 +47,7 @@ try {
     }
     file_put_contents("$root/cache/catalog-selfhst.json", json_encode([['Jellyfin', 'jellyfin']]));
     file_put_contents("$root/cache/catalog-dashboard.json", json_encode(['truncated' => false, 'tree' => [['type' => 'blob', 'path' => 'plex.png']]]));
-    foreach (['tabler', 'mdi', 'ph'] as $collection) {
+    foreach (['tabler', 'mdi', 'ph', 'simple-icons'] as $collection) {
         $catalog = $icons->catalog('iconify', $collection);
         expect(array_column($catalog, 'slug') === ['error-404', 'number-123', 'category-only'], 'Visible collection members were not deduplicated or filtered');
         expect(!in_array('123', array_column($catalog, 'slug'), true), 'Numeric alias was exposed as a visible icon');
@@ -119,6 +119,12 @@ try {
     $metadata = json_decode(file_get_contents($paths['metadata']), true, 512, JSON_THROW_ON_ERROR);
     expect($metadata[$record['filename']]['attribution'] === $record['attribution'], 'Attribution was not committed to persistent metadata');
     expect($icons->library()[0]['usageKnown'] === false, 'Unavailable services must not bypass deletion safety');
+    $simple = $icons->importIconifyBase64(base64_encode($png), 'simple-icons:category-only', '#123456');
+    expect($simple['iconId'] === 'simple-icons:category-only' && $simple['collection'] === 'simple-icons', 'Simple Icons identity was not persisted');
+    expect($simple['source'] === 'https://api.iconify.design/simple-icons/category-only.svg?color=%23123456', 'Simple Icons source was not authoritative');
+    expect($simple['attribution']['license']['spdx'] === 'CC0-1.0', 'Simple Icons lost its CC0 license');
+    $library = array_column($icons->library(), null, 'filename');
+    expect($library[$simple['filename']]['attribution'] === $simple['attribution'], 'Simple Icons attribution was lost on library reload');
     echo "Passed $checks Iconify catalog, media validation, metadata, transparency, deduplication, and publication checks.\n";
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -11,31 +13,61 @@ if (!release) throw new Error('CHANGELOG.md must start with a release heading: #
 const version = release[1];
 const repository = 'https://github.com/lanjelin/unraid-icons';
 const pluginURL = 'https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg';
-const result = spawnSync('tar', ['--sort=name', '--mtime=2026-10-19T00:00:00Z', '--owner=0', '--group=0', '--numeric-owner', '-czf', '-', '-C', path.join(root, 'source'), '.', '-C', root, '--transform=s,^README.md$,README-full.md,', 'README.md', 'LICENSE'], { maxBuffer: 16 * 1024 * 1024 });
-if (result.status !== 0) throw new Error(result.stderr.toString());
-const payload = result.stdout.toString('base64').match(/.{1,76}/g).join('\n');
+const packageName = `unraid-icons-${version}-noarch-1.txz`;
+const packagePath = `/boot/config/plugins/unraid-icons/${packageName}`;
+const packageURL = `https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/${packageName}`;
+const staging = await mkdtemp(path.join(os.tmpdir(), 'unraid-icons-build-'));
+let payload;
+try {
+  const plugin = path.join(staging, 'usr/local/emhttp/plugins/unraid-icons');
+  await cp(path.join(root, 'source'), plugin, { recursive: true });
+  await cp(path.join(root, 'README.md'), path.join(plugin, 'README-full.md'));
+  await cp(path.join(root, 'LICENSE'), path.join(plugin, 'LICENSE'));
+  await chmod(path.join(plugin, 'scripts/lifecycle'), 0o755);
+  await mkdir(path.join(staging, 'install'));
+  await writeFile(path.join(staging, 'install/slack-desc'), [
+    'unraid-icons: unraid-icons (shared VM and Docker icon library)',
+    'unraid-icons:',
+    'unraid-icons: Browse, download, and manage icons from the Unraid WebGUI.',
+    ...Array(8).fill('unraid-icons:'),
+    '',
+  ].join('\n'));
+  const result = spawnSync('tar', ['--sort=name', '--mtime=2026-10-19T00:00:00Z', '--owner=0', '--group=0', '--numeric-owner', '--mode=u+rwX,go+rX,go-w', '-cJf', '-', '-C', staging, 'install', 'usr'], { maxBuffer: 16 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(result.stderr.toString());
+  payload = result.stdout;
+} finally {
+  await rm(staging, { recursive: true, force: true });
+}
+const checksum = createHash('sha256').update(payload).digest('hex');
 const lifecycle = await readFile(path.join(root, 'source/scripts/lifecycle'), 'utf8');
+const preflight = `#!/bin/bash
+set -euo pipefail
+php -r 'foreach (["curl", "gd", "dom", "simplexml"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "unraid-icons requires PHP extension: $extension\\n"); exit(1); } }'
+`;
 const install = `#!/bin/bash
 set -euo pipefail
-trap 'rm -f /tmp/unraid-icons-install.sh /tmp/unraid-icons-payload.tgz' EXIT
-php -r 'foreach (["curl", "gd", "dom", "simplexml"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "unraid-icons requires PHP extension: $extension\\n"); exit(1); } }'
-base64 -d > /tmp/unraid-icons-payload.tgz <<'UNRAID_ICONS_PAYLOAD'
-${payload}
-UNRAID_ICONS_PAYLOAD
-mkdir -p /usr/local/emhttp/plugins/unraid-icons
-tar -xmzf /tmp/unraid-icons-payload.tgz -C /usr/local/emhttp/plugins/unraid-icons
-rm -f /usr/local/emhttp/plugins/unraid-icons/CHANGELOG.md
-chmod 0755 /usr/local/emhttp/plugins/unraid-icons/scripts/lifecycle
 /bin/bash /usr/local/emhttp/plugins/unraid-icons/scripts/lifecycle install
+# Keep the verified current package for offline installation after reboot.
+for package in /boot/config/plugins/unraid-icons/unraid-icons-*.txz; do
+  [[ "$package" == "${packagePath}" ]] || rm -f -- "$package"
+done
 `;
+const remove = lifecycle.replace('case "${1:-}" in', 'removepkg unraid-icons\n\ncase "remove" in');
 const cdata = value => `<![CDATA[\n${value.replaceAll(']]>', ']]]]><![CDATA[>')}\n]]>`;
 const manifest = `<?xml version="1.0"?>
 <PLUGIN name="unraid-icons" author="Lanjelin" version="${version}" launch="Settings/Icons" icon="unraid-icons.png" pluginURL="${pluginURL}" support="${repository}/issues">
 <CHANGES>${cdata(changelog)}</CHANGES>
-<FILE Name="/tmp/unraid-icons-install.sh" Run="/bin/bash"><INLINE>${cdata(install)}</INLINE></FILE>
-<FILE Run="/bin/bash" Method="remove"><INLINE>${cdata(lifecycle.replace('case "${1:-}" in', 'case "remove" in'))}</INLINE></FILE>
+<FILE Run="/bin/bash"><INLINE>${cdata(preflight)}</INLINE></FILE>
+<FILE Name="${packagePath}" Run="upgradepkg --install-new">
+<URL>${packageURL}</URL>
+<SHA256>${checksum}</SHA256>
+</FILE>
+<FILE Run="/bin/bash"><INLINE>${cdata(install)}</INLINE></FILE>
+<FILE Run="/bin/bash" Method="remove"><INLINE>${cdata(remove)}</INLINE></FILE>
 </PLUGIN>
 `;
 await mkdir(path.join(root, 'dist'), { recursive: true });
+await writeFile(path.join(root, 'dist', packageName), payload);
 await writeFile(path.join(root, 'dist/unraid-icons.plg'), manifest);
-console.log(`Built dist/unraid-icons.plg (${Buffer.byteLength(manifest)} bytes); self-contained, no release server required.`);
+console.log(`Built dist/unraid-icons.plg and dist/${packageName}; SHA256 ${checksum}`);

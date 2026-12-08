@@ -22,6 +22,7 @@ case "${1:-}" in
       done
     fi
     rm -rf -- "$plugin"
+    rm -f -- /boot/config/plugins/unraid-icons/unraid-icons-*.txz
     ;;
   *)
     echo 'Usage: lifecycle install|remove' >&2

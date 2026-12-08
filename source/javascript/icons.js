@@ -15,9 +15,10 @@
   var PROVIDERS = {
     selfhst: {name: 'selfh.st', url: 'https://selfh.st/icons/'},
     dashboard: {name: 'Dashboard Icons', url: 'https://github.com/homarr-labs/dashboard-icons'},
+    simpleicons: {name: 'Simple Icons', url: 'https://simpleicons.org/'},
     iconify: {name: 'Iconify', url: 'https://iconify.design/'}
   };
-  var ICONIFY_COLLECTIONS = {tabler: 'Tabler Icons', mdi: 'Material Design Icons', ph: 'Phosphor'};
+  var ICONIFY_COLLECTIONS = {tabler: 'Tabler Icons', mdi: 'Material Design Icons', ph: 'Phosphor', 'simple-icons': 'Simple Icons'};
   var picker = null;
   var settings = null;
 
@@ -90,16 +91,21 @@
     return data.icons;
   }
 
+  function iconifyCollection(provider, collection) {
+    return provider === 'simpleicons' ? 'simple-icons' : provider === 'iconify' ? collection : null;
+  }
+
   function catalogKey(provider, collection) {
-    return provider === 'iconify' ? provider + ':' + collection : provider;
+    var prefix = iconifyCollection(provider, collection);
+    return prefix ? 'iconify:' + prefix : provider;
   }
 
   async function loadCatalog(provider, collection) {
     var key = catalogKey(provider, collection);
     if (catalogs[key]) return catalogs[key];
     if (!catalogRequests[key]) {
-      var values = {provider: provider};
-      if (provider === 'iconify') values.collection = collection;
+      var prefix = iconifyCollection(provider, collection);
+      var values = prefix ? {provider: 'iconify', collection: prefix} : {provider: provider};
       catalogRequests[key] = api('catalog', values).then(function (data) {
         if (!Array.isArray(data.icons)) throw new Error('The icon service returned an invalid ' + PROVIDERS[provider].name + ' catalog.');
         catalogs[key] = data;
@@ -185,7 +191,7 @@
   }
 
   function iconifyURL(iconId, color, size) {
-    if (typeof iconId !== 'string' || !/^(tabler|mdi|ph):[a-z0-9]+(?:-[a-z0-9]+)*$/.test(iconId) || iconId.slice(iconId.indexOf(':') + 1).length > 160) {
+    if (typeof iconId !== 'string' || !/^(tabler|mdi|ph|simple-icons):[a-z0-9]+(?:-[a-z0-9]+)*$/.test(iconId) || iconId.slice(iconId.indexOf(':') + 1).length > 160) {
       throw new Error('This Iconify identity is invalid. Refresh the catalog and try again.');
     }
     if (!/^#[a-f0-9]{6}$/i.test(color)) throw new Error('Choose a six-digit icon color.');
@@ -518,10 +524,12 @@
     this.iconifyControls = node('div', 'ui-icons-search ui-icons-iconify-controls');
     this.iconifyControls.hidden = true;
     var collectionLabel = node('label', '', 'Icon collection');
+    this.collectionLabel = collectionLabel;
     collectionLabel.htmlFor = 'unraid-icons-collection';
     this.collectionSelect = node('select');
     this.collectionSelect.id = collectionLabel.htmlFor;
     Object.keys(ICONIFY_COLLECTIONS).forEach(function (key) {
+      if (key === 'simple-icons') return;
       var option = node('option', '', ICONIFY_COLLECTIONS[key]);
       option.value = key;
       self.collectionSelect.appendChild(option);
@@ -711,16 +719,17 @@
 
   Picker.prototype.fetchCatalog = async function () {
     var provider = this.provider;
-    var collection = this.collection;
+    var collection = iconifyCollection(provider, this.collection);
     var sequence = ++this.catalogSequence;
     this.clearPreviews();
     message(this.previewStatus, '');
     this.previewRetry.hidden = true;
     message(this.error, '');
-    this.iconifyControls.hidden = provider !== 'iconify';
+    this.iconifyControls.hidden = !collection;
+    this.collectionLabel.hidden = this.collectionSelect.hidden = provider !== 'iconify';
     this.catalogAttribution.replaceChildren();
     this.catalogCredit.replaceChildren(document.createTextNode('Browse icons from '), creditLink(PROVIDERS[provider].name, PROVIDERS[provider].url));
-    this.catalogCredit.appendChild(document.createTextNode(provider === 'iconify'
+    this.catalogCredit.appendChild(document.createTextNode(collection
       ? '. Previews load from Iconify. Download converts the SVG locally into a transparent 512 × 512 PNG, then saves it to your library.'
       : '. Previews load from GitHub. Downloaded images are stored locally. Logos remain the property of their respective owners.'));
     message(this.catalogStatus, 'Loading ' + (provider === 'iconify' ? ICONIFY_COLLECTIONS[collection] : PROVIDERS[provider].name) + ' catalog…');
@@ -729,7 +738,7 @@
     try {
       var data = await loadCatalog(provider, collection);
       if (sequence !== this.catalogSequence) return;
-      if (provider === 'iconify') this.catalogAttribution.replaceChildren(attributionNotice(data.attribution));
+      if (collection) this.catalogAttribution.replaceChildren(attributionNotice(data.attribution));
       message(this.catalogStatus, typeof data.warning === 'string' ? data.warning : data.icons.length + ' icons available.');
       this.renderCatalog();
     } catch (error) {
@@ -757,7 +766,7 @@
 
   Picker.prototype.schedulePreviews = function (targets) {
     var self = this;
-    var collection = this.collection;
+    var collection = iconifyCollection(this.provider, this.collection);
     var cache = iconifyPreviewCache[collection] || (iconifyPreviewCache[collection] = Object.create(null));
     var missing = Array.from(new Set(targets.map(function (target) { return target.name; }).filter(function (name) { return !cache[name]; }))).sort();
     var key = collection + ':' + missing.join(',');
@@ -765,7 +774,7 @@
     var sequence = this.previewSequence;
     message(this.previewStatus, '');
     this.previewRetry.hidden = true;
-    if (!this.dialog.open || this.activeTab !== 'catalog' || this.provider !== 'iconify') return;
+    if (!this.dialog.open || this.activeTab !== 'catalog' || !collection) return;
     function status(text, isError) {
       self.previewStatus.classList.toggle('ui-icons-error', !!isError);
       self.previewStatus.setAttribute('role', isError ? 'alert' : 'status');
@@ -837,12 +846,13 @@
     var found = catalog.icons.filter(function (record) { return matches(record, query); });
     var previewTargets = [];
     paintPage(this.catalogGrid, found, this.catalogCount, function (record) {
-      var isIconify = self.provider === 'iconify';
+      var collection = iconifyCollection(self.provider, self.collection);
+      var isIconify = !!collection;
       var item = card(record, isIconify ? null : record.preview);
       if (isIconify) {
         iconifyURL(record.iconId, self.colorInput.value, 88);
         var parts = record.iconId.split(':');
-        if (parts[0] !== self.collection) throw new Error('Iconify returned a preview from the wrong collection. Refresh the catalog.');
+        if (parts[0] !== collection) throw new Error('Iconify returned a preview from the wrong collection. Refresh the catalog.');
         var wrap = item.querySelector('.ui-icons-thumbnail');
         wrap.replaceChildren(node('span', 'ui-icons-image-error', 'Loading preview…'));
         previewTargets.push({name: parts[1], wrap: wrap});
@@ -857,7 +867,7 @@
       item.appendChild(download);
       return item;
     }, function (count) { self.catalogCount = count; self.renderCatalog(); });
-    if (this.provider === 'iconify') this.schedulePreviews(previewTargets);
+    if (iconifyCollection(this.provider, this.collection)) this.schedulePreviews(previewTargets);
     else {
       this.clearPreviews();
       message(this.previewStatus, '');

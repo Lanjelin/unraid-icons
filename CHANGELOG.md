@@ -1,3 +1,8 @@
+### 2026.12.08
+- Added: Simple Icons brand and application logos between Dashboard Icons and Iconify in the icon source picker, with color selection and CC0 credits.
+- Changed: Distribute a readable plugin manifest with a separate SHA-256-verified package, cached for offline reboots.
+- Changed: Remove outdated cached packages after successful updates and all cached packages on uninstall, retaining downloaded icons and settings.
+
 ### 2026.10.21
 - Added: Import base64-encoded PNG data URLs through Custom URL.
 - Added: Optional Compose Manager Plus stack and service icon pickers, saving independent PNG copies.
