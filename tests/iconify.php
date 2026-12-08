@@ -42,6 +42,7 @@ try {
             'categories' => ['General' => ['category-only', 'error-404', 'hidden-icon', 'alias-icon'], 'Malformed' => 'not-an-array'],
             'hidden' => ['hidden-icon'],
             'aliases' => ['alias-icon' => 'error-404', '123' => 'number-123'],
+            'brandColors' => ['error-404' => '#abcdef', 'number-123' => '#000000', 'category-only' => '#123456'],
             'info' => ['author' => ['name' => 'Untrusted', 'url' => 'javascript:alert(1)']],
         ], JSON_THROW_ON_ERROR));
     }
@@ -55,9 +56,26 @@ try {
         expect($catalog[0]['iconId'] === "$collection:error-404", 'Collection caches leaked into each other');
         expect($catalog[0]['url'] === "https://api.iconify.design/$collection/error-404.svg", 'Unsafe Iconify catalog URL');
         expect($icons->iconifyAttribution($collection)['author']['name'] !== 'Untrusted', 'Remote metadata replaced authoritative attribution');
+        expect($collection === 'simple-icons' ? $catalog[0]['brandColor'] === '#abcdef' && $catalog[1]['brandColor'] === '#000000' : !isset($catalog[0]['brandColor']), 'Brand colors were lost or leaked into other collections');
     }
     $parseCollection = new ReflectionMethod($icons, 'iconifyRows');
     $parseCollection->setAccessible(true);
+    $parseColors = new ReflectionMethod($icons, 'simpleIconsColors');
+    $parseColors->setAccessible(true);
+    expect($parseColors->invoke($icons, [
+        ['slug' => 'github', 'hex' => 'AbCdEF'],
+        ['slug' => 'black', 'hex' => '000000'],
+        ['slug' => 'brand_variant', 'hex' => '123456'],
+        ['slug' => '../escape', 'hex' => '112233'],
+        ['slug' => 'short', 'hex' => 'fff'],
+        ['slug' => 'injected', 'hex' => '#123456'],
+        ['slug' => 'missing'],
+        ['slug' => [], 'hex' => '123456'],
+        'invalid-row',
+    ]) === ['github' => '#abcdef', 'black' => '#000000', 'brand-variant' => '#123456'], 'Official brand colors were not normalized or unsafe metadata was accepted');
+    foreach ([[], ['github' => 'red'], ['github' => '#123456&url=x']] as $colors) {
+        expect($parseCollection->invoke($icons, ['prefix' => 'simple-icons', 'uncategorized' => ['github'], 'brandColors' => $colors], 'simple-icons') === [], 'Missing or invalid brand colors silently used a custom color');
+    }
     foreach ([
         ['hidden' => 'not-a-list'],
         ['hidden' => [true]],

@@ -1,6 +1,9 @@
 <?xml version="1.0"?>
-<PLUGIN name="unraid-icons" author="Lanjelin" version="2026.12.08" launch="Settings/Icons" icon="unraid-icons.png" pluginURL="https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg" support="https://github.com/lanjelin/unraid-icons/issues">
+<PLUGIN name="unraid-icons" author="Lanjelin" version="2026.12.08a" launch="Settings/Icons" icon="unraid-icons.png" pluginURL="https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg" support="https://github.com/lanjelin/unraid-icons/issues">
 <CHANGES><![CDATA[
+### 2026.12.08a
+- Added: Default Simple Icons brand colors for previews and downloads, with an optional custom color picker.
+
 ### 2026.12.08
 - Added: Simple Icons brand and application logos between Dashboard Icons and Iconify in the icon source picker, with color selection and CC0 credits.
 - Changed: Distribute a readable plugin manifest with a separate SHA-256-verified package, cached for offline reboots.
@@ -22,9 +25,9 @@ set -euo pipefail
 php -r 'foreach (["curl", "gd", "dom", "simplexml"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "unraid-icons requires PHP extension: $extension\n"); exit(1); } }'
 
 ]]></INLINE></FILE>
-<FILE Name="/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08-noarch-1.txz" Run="upgradepkg --install-new">
-<URL>https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons-2026.12.08-noarch-1.txz</URL>
-<SHA256>f84143df71bb24da1163e1db7fb26c324de0771015800cd4050c29b42227b521</SHA256>
+<FILE Name="/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08a-noarch-1.txz" Run="upgradepkg --install-new">
+<URL>https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons-2026.12.08a-noarch-1.txz</URL>
+<SHA256>48cac3ac8687185ace95be1f7c770e3a1a6eddb1baa0cc3a4a61cc1ac15ececf</SHA256>
 </FILE>
 <FILE Run="/bin/bash"><INLINE><![CDATA[
 #!/bin/bash
@@ -32,7 +35,7 @@ set -euo pipefail
 /bin/bash /usr/local/emhttp/plugins/unraid-icons/scripts/lifecycle install
 # Keep the verified current package for offline installation after reboot.
 for package in /boot/config/plugins/unraid-icons/unraid-icons-*.txz; do
-  [[ "$package" == "/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08-noarch-1.txz" ]] || rm -f -- "$package"
+  [[ "$package" == "/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08a-noarch-1.txz" ]] || rm -f -- "$package"
 done
 
 ]]></INLINE></FILE>

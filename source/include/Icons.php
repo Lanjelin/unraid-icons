@@ -148,6 +148,15 @@ final class Icons
             }
             $data = $this->fetch('https://api.iconify.design/collection?prefix='.$collection.'&info=true');
             $rows = json_decode($data, true);
+            if ($collection === 'simple-icons' && is_array($rows)) {
+                $version = $rows['info']['version'] ?? null;
+                if (!is_string($version) || !preg_match('/\A\d+\.\d+\.\d+\z/D', $version)) {
+                    throw new \RuntimeException('Simple Icons returned an invalid collection version. Retry the catalog.', 502);
+                }
+                $metadata = json_decode($this->fetch('https://cdn.jsdelivr.net/npm/simple-icons@'.$version.'/data/simple-icons.json'), true);
+                $rows['brandColors'] = is_array($metadata) ? $this->simpleIconsColors($metadata) : [];
+                $data = $this->json($rows);
+            }
             $icons = is_array($rows) ? $this->iconifyRows($rows, $collection) : [];
             if (!$icons) {
                 throw new \RuntimeException('Iconify returned an invalid or empty collection. Try downloading the catalog again later.', 502);
@@ -155,6 +164,19 @@ final class Icons
             $this->atomicWrite($path, $data);
             return $icons;
         });
+    }
+
+    private function simpleIconsColors(array $metadata): array
+    {
+        $colors = [];
+        foreach ($metadata as $icon) {
+            if (!is_array($icon) || !is_string($icon['slug'] ?? null) || !is_string($icon['hex'] ?? null)) { continue; }
+            $slug = str_replace('_', '-', $icon['slug']);
+            if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug) ||
+                !preg_match('/\A[a-fA-F0-9]{6}\z/D', $icon['hex'])) { continue; }
+            $colors[$slug] = '#'.strtolower($icon['hex']);
+        }
+        return $colors;
     }
 
     private function iconifyRows(array $rows, string $collection): array
@@ -189,6 +211,11 @@ final class Icons
                     'name' => ucwords(str_replace('-', ' ', $slug)), 'slug' => $slug,
                     'url' => $url, 'preview' => $url, 'iconId' => $collection.':'.$slug,
                 ];
+                if ($collection === 'simple-icons') {
+                    $color = $rows['brandColors'][$slug] ?? null;
+                    if (!is_string($color) || !preg_match('/\A#[a-f0-9]{6}\z/D', $color)) { return []; }
+                    $icons[$slug]['brandColor'] = $color;
+                }
             }
         }
         return array_values($icons);

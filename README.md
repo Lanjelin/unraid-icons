@@ -46,10 +46,10 @@ Open **Settings → Icons → Add icon**, or select **Choose icon…** in a VM o
    - **Simple Icons** — single-color brand and application logos from [simpleicons.org](https://simpleicons.org/), delivered through Iconify under CC0.
    - **Iconify** — generic symbols from **Tabler Icons**, **Material Design Icons**, and **Phosphor**, including errors, 404 pages, runners, tools, and storage.
 2. Search for an icon. Where offered, light and dark variants appear as separate results.
-3. For Iconify, choose a collection. For Simple Icons or Iconify, choose an **Icon color** before downloading.
+3. Simple Icons uses each icon's brand color by default. Uncheck **Use brand colors** to choose a custom **Icon color**. For Iconify, choose a collection and an **Icon color** before downloading.
 4. Select **Download** and wait for the saved confirmation.
 
-Simple Icons and Iconify icons are converted automatically in your browser into transparent 512 × 512 PNGs, then validated and stored on the server. No manual conversion, file upload dialog, or extra conversion service is needed. The chosen color is part of the saved image; it will not change when you switch Unraid themes. Download another color if needed. Simple Icons uses one chosen color, not multicolor brand artwork; trademark rights still apply.
+Simple Icons and Iconify icons are converted automatically in your browser into transparent 512 × 512 PNGs, then validated and stored on the server. No manual conversion, file upload dialog, or extra conversion service is needed. The selected brand or custom color is part of the saved image; it will not change when you switch Unraid themes. Download another color if needed; existing saved icons are not recolored. Simple Icons uses one color per icon, not multicolor brand artwork; trademark rights still apply.
 
 ### Import a custom image
 
@@ -151,7 +151,7 @@ You can also install a downloaded `.plg` through **Plugins → Install Plugin** 
 
 ## Privacy and licenses
 
-Browsing and downloading contacts the selected provider. Catalogs are fetched by your server; previews load in your browser from GitHub or Iconify, exposing your browser's IP address to those services. No account or API key is required, but providers may impose rate limits.
+Browsing and downloading contacts the selected provider. Catalogs are fetched by your server; Simple Icons brand colors are fetched from jsDelivr using the matching upstream version. Previews load in your browser from GitHub or Iconify, exposing your browser's IP address to those services. No account or API key is required, but providers may impose rate limits.
 
 Logos and icons remain subject to their respective licenses and trademark rights. Downloading an icon does not transfer ownership or grant trademark rights. Use the **Sources & licenses** links in your library to review the applicable terms.
 

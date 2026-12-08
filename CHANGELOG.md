@@ -1,3 +1,6 @@
+### 2026.12.08a
+- Added: Default Simple Icons brand colors for previews and downloads, with an optional custom color picker.
+
 ### 2026.12.08
 - Added: Simple Icons brand and application logos between Dashboard Icons and Iconify in the icon source picker, with color selection and CC0 credits.
 - Changed: Distribute a readable plugin manifest with a separate SHA-256-verified package, cached for offline reboots.

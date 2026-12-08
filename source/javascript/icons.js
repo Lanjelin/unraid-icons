@@ -540,7 +540,19 @@
       self.catalogGrid.replaceChildren();
       self.fetchCatalog();
     });
+    this.brandColorsLabel = node('label');
+    this.brandColorsLabel.hidden = true;
+    this.brandColorsInput = node('input');
+    this.brandColorsInput.type = 'checkbox';
+    this.brandColorsInput.id = 'unraid-icons-brand-colors';
+    this.brandColorsInput.checked = true;
+    this.brandColorsInput.addEventListener('change', function () {
+      self.updateColorControls();
+      self.renderCatalog();
+    });
+    this.brandColorsLabel.append(this.brandColorsInput, document.createTextNode(' Use brand colors'));
     var colorLabel = node('label', '', 'Icon color');
+    this.colorLabel = colorLabel;
     colorLabel.htmlFor = 'unraid-icons-color';
     this.colorInput = node('input');
     this.colorInput.type = 'color';
@@ -551,7 +563,7 @@
     this.colorInput.setAttribute('aria-describedby', this.colorValue.id);
     this.colorInput.addEventListener('input', function () { self.colorValue.textContent = self.colorInput.value; });
     this.colorInput.addEventListener('change', function () { self.renderCatalog(); });
-    this.iconifyControls.append(collectionLabel, this.collectionSelect, colorLabel, this.colorInput, this.colorValue);
+    this.iconifyControls.append(collectionLabel, this.collectionSelect, this.brandColorsLabel, colorLabel, this.colorInput, this.colorValue);
     this.panels.catalog.append(sourceRow, this.iconifyControls);
     this.catalogSearch = this.search(this.panels.catalog, 'Search icons', 'unraid-icons-catalog-search', function () {
       self.catalogCount = PAGE_SIZE;
@@ -717,6 +729,17 @@
     if (!icons.length && !query) this.localGrid.replaceChildren(node('p', 'ui-icons-empty', 'Your library is empty. Browse icons or add one from a custom URL.'));
   };
 
+  Picker.prototype.updateColorControls = function () {
+    var useBrandColors = this.provider === 'simpleicons' && this.brandColorsInput.checked;
+    this.brandColorsLabel.hidden = this.provider !== 'simpleicons';
+    this.colorLabel.hidden = this.colorInput.hidden = this.colorValue.hidden = useBrandColors;
+    this.colorInput.disabled = useBrandColors;
+  };
+
+  Picker.prototype.iconColor = function (record) {
+    return this.provider === 'simpleicons' && this.brandColorsInput.checked ? record.brandColor : this.colorInput.value;
+  };
+
   Picker.prototype.fetchCatalog = async function () {
     var provider = this.provider;
     var collection = iconifyCollection(provider, this.collection);
@@ -727,6 +750,7 @@
     message(this.error, '');
     this.iconifyControls.hidden = !collection;
     this.collectionLabel.hidden = this.collectionSelect.hidden = provider !== 'iconify';
+    this.updateColorControls();
     this.catalogAttribution.replaceChildren();
     this.catalogCredit.replaceChildren(document.createTextNode('Browse icons from '), creditLink(PROVIDERS[provider].name, PROVIDERS[provider].url));
     this.catalogCredit.appendChild(document.createTextNode(collection
@@ -785,7 +809,7 @@
       targets.forEach(function (target) {
         if (!cache[target.name] || target.painted) return;
         target.painted = true;
-        var svg = cache[target.name].replace('color="#000000"', 'color="' + self.colorInput.value + '"');
+        var svg = cache[target.name].replace('color="#000000"', 'color="' + target.color + '"');
         var url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
         self.previewURLs.push(url);
         var image = node('img');
@@ -850,15 +874,16 @@
       var isIconify = !!collection;
       var item = card(record, isIconify ? null : record.preview);
       if (isIconify) {
-        iconifyURL(record.iconId, self.colorInput.value, 88);
+        var color = self.iconColor(record);
+        iconifyURL(record.iconId, color, 88);
         var parts = record.iconId.split(':');
         if (parts[0] !== collection) throw new Error('Iconify returned a preview from the wrong collection. Refresh the catalog.');
         var wrap = item.querySelector('.ui-icons-thumbnail');
         wrap.replaceChildren(node('span', 'ui-icons-image-error', 'Loading preview…'));
-        previewTargets.push({name: parts[1], wrap: wrap});
+        previewTargets.push({name: parts[1], color: color, wrap: wrap});
       }
       var download = button('Download', function () {
-        if (isIconify) self.download(null, null, {iconId: record.iconId, color: self.colorInput.value});
+        if (isIconify) self.download(null, null, {iconId: record.iconId, color: self.iconColor(record)});
         else self.download(record.url, record.name);
       });
       download.dataset.iconDownload = 'true';
