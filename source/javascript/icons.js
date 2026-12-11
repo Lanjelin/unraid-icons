@@ -1054,6 +1054,16 @@
     }
   };
 
+  Settings.prototype.copyPath = async function (record) {
+    try {
+      await navigator.clipboard.writeText(record.dockerIcon);
+      this.notify('Copied path for “' + record.name + '”. Paste it into the icon field and Apply to save.', false);
+    } catch (error) {
+      window.prompt('Automatic copying is unavailable. Copy this icon path manually:', record.dockerIcon);
+      this.notify('Automatic copying is unavailable. Copy the path from the dialog, then paste it into the icon field and Apply.', true);
+    }
+  };
+
   Settings.prototype.render = function () {
     var self = this;
     var query = this.filter.value.trim().toLowerCase();
@@ -1071,11 +1081,14 @@
       var explanation = !known ? 'Usage check incomplete; removal is disabled.' : refs.length ? 'In use by: ' + displayRefs.join(', ') : 'Not in use by any VM or Docker container.';
       var usage = node('p', 'ui-icons-usage', explanation);
       usage.id = 'ui-icons-usage-' + record.filename.replace(/[^a-zA-Z0-9_-]/g, '-');
+      var copy = button('Copy path', function () { self.copyPath(record); });
+      copy.title = 'Copy the persistent file URL for manual use';
+      copy.setAttribute('aria-label', 'Copy path for ' + record.name);
       var remove = button('Remove', function () { self.remove(record); });
       remove.disabled = !known || refs.length > 0 || self.deleting;
       remove.setAttribute('aria-describedby', usage.id);
       remove.title = explanation;
-      item.append(usage, remove);
+      item.append(usage, copy, remove);
       return item;
     }, function (count) { self.count = count; self.render(); });
     if (!icons.length && !query) this.grid.replaceChildren(node('p', 'ui-icons-empty', 'No saved icons yet. Choose Add icon to get started.'));

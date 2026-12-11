@@ -105,6 +105,10 @@ Open **Settings → Icons** to search downloaded icons, see where they are used,
 
 Cards show a compact collection label and usage status. The **Sources & licenses** footer lists credits and links once per represented collection or provider. It covers the whole saved library, even when a search hides some icons.
 
+Select **Copy path** above **Remove** to copy an icon's persistent `file:///boot/config/plugins/unraid-icons/icons/…` URL for manual use in an icon field that accepts local file URLs. If automatic clipboard access is unavailable, a dialog shows the path for manual copying. Paste it into the destination editor and **Apply** to save.
+
+Copying a path does not assign the icon or mark it as used. After saving it in a VM, Docker container, or checked template, use **Refresh library** to see its usage. Paths saved in external files or unsupported integrations are not tracked; keep those icons in the library while they are needed.
+
 ### Why is Remove disabled?
 
 The plugin only allows removal when it can confirm that an icon is unused by **both VMs and Docker**.

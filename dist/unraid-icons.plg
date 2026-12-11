@@ -1,6 +1,9 @@
 <?xml version="1.0"?>
-<PLUGIN name="unraid-icons" author="Lanjelin" version="2026.12.08b" launch="Settings/Icons" icon="unraid-icons.png" pluginURL="https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg" support="https://github.com/lanjelin/unraid-icons/issues">
+<PLUGIN name="unraid-icons" author="Lanjelin" version="2026.12.11" launch="Settings/Icons" icon="unraid-icons.png" pluginURL="https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons.plg" support="https://github.com/lanjelin/unraid-icons/issues">
 <CHANGES><![CDATA[
+### 2026.12.11
+- Added: Copy path above Remove on saved icons for manual assignment, with a manual-copy dialog when clipboard access is unavailable.
+
 ### 2026.12.08b
 - Fixed: Reloading after an update now loads the new picker instead of cached scripts and styles.
 - Added: Remember the last icon source in this browser across reloads and editor navigation.
@@ -29,9 +32,9 @@ set -euo pipefail
 php -r 'foreach (["curl", "gd", "dom", "simplexml"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "unraid-icons requires PHP extension: $extension\n"); exit(1); } }'
 
 ]]></INLINE></FILE>
-<FILE Name="/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08b-noarch-1.txz" Run="upgradepkg --install-new">
-<URL>https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons-2026.12.08b-noarch-1.txz</URL>
-<SHA256>d6f7ee82e6bc126465d6455655b3c2fbbf183ec39fe8c61c7cf07cd2d5eb5de9</SHA256>
+<FILE Name="/boot/config/plugins/unraid-icons/unraid-icons-2026.12.11-noarch-1.txz" Run="upgradepkg --install-new">
+<URL>https://raw.githubusercontent.com/lanjelin/unraid-icons/main/dist/unraid-icons-2026.12.11-noarch-1.txz</URL>
+<SHA256>e49f740bdf610ff9be8d328d3fe15355a81744aa64f970bec01c4c94379eb48a</SHA256>
 </FILE>
 <FILE Run="/bin/bash"><INLINE><![CDATA[
 #!/bin/bash
@@ -39,7 +42,7 @@ set -euo pipefail
 /bin/bash /usr/local/emhttp/plugins/unraid-icons/scripts/lifecycle install
 # Keep the verified current package for offline installation after reboot.
 for package in /boot/config/plugins/unraid-icons/unraid-icons-*.txz; do
-  [[ "$package" == "/boot/config/plugins/unraid-icons/unraid-icons-2026.12.08b-noarch-1.txz" ]] || rm -f -- "$package"
+  [[ "$package" == "/boot/config/plugins/unraid-icons/unraid-icons-2026.12.11-noarch-1.txz" ]] || rm -f -- "$package"
 done
 
 ]]></INLINE></FILE>

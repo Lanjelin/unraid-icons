@@ -1,3 +1,6 @@
+### 2026.12.11
+- Added: Copy path above Remove on saved icons for manual assignment, with a manual-copy dialog when clipboard access is unavailable.
+
 ### 2026.12.08b
 - Fixed: Reloading after an update now loads the new picker instead of cached scripts and styles.
 - Added: Remember the last icon source in this browser across reloads and editor navigation.
